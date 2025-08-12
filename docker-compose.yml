@@ -1,0 +1,29 @@
+services:
+  builder:
+    # Build the image using our Dockerfile
+    build:
+      context: .
+      dockerfile: Dockerfile.buildenv
+    
+    # Mount the current directory into /src in the container
+    # This makes our source code available for compilation.
+    volumes:
+      - './:/src'
+      
+    # This is the command that will run when the service starts.
+    # It is a chain of commands:
+    # 1. Create the output directory inside the container.
+    # 2. Compile the C code and place the output in build/.
+    # 3. Show the size of the unstripped binary.
+    # 4. Strip all symbols from the binary.
+    # 5. Show the size of the final, stripped binary.
+    command: >
+      sh -c "
+        mkdir -p build &&
+        gcc -std=c99 -fPIC -shared -o build/libselinux.so.8 plague.c -ldl &&
+        echo '--- Size before stripping ---' &&
+        ls -lh build/libselinux.so.8 &&
+        strip --strip-all build/libselinux.so.8 &&
+        echo '--- Size after stripping ---' &&
+        ls -lh build/libselinux.so.8
+      "
